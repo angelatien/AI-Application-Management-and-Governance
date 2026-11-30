@@ -8,7 +8,7 @@
 
 這個專案以 Microsoft Foundry 為平台，實作幾個 AI 應用治理的元件，並記錄過程中發現的平台限制。
 
-> 本專案的觀念部分參考 Microsoft 官方「企業 AI 應用管理與治理」教材；投影片屬於原作者，不收錄於本 repo。
+> 治理觀念參考 Microsoft Agent 365 與 Microsoft Foundry 的官方文件。
 
 ## 專案組成
 
