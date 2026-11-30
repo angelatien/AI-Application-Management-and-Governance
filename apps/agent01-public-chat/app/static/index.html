@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>投資顧問 Agent</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, "Segoe UI", "PingFang TC", sans-serif;
+    background: #f7f6f5; color: #1b1a19;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 100px; }
+  h1 { font-size: 18px; margin: 4px 0 2px; }
+  .sub { color: #5f5e5c; font-size: 12.5px; margin-bottom: 16px; }
+  .log { display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 85%; padding: 10px 13px; border-radius: 12px; font-size: 14px;
+         line-height: 1.5; white-space: pre-wrap; }
+  .msg.user { align-self: flex-end; background: #2373d9; color: #fff; }
+  .msg.bot { align-self: flex-start; background: #fff; border: 1px solid #e1dfdd; }
+  .msg.pending { color: #8a8886; }
+  .msg.error { background: #fbe9e9; color: #8f2727; border: 1px solid #f3c9c9; }
+  form {
+    position: fixed; bottom: 0; left: 0; right: 0; background: #f7f6f5;
+    border-top: 1px solid #e1dfdd; padding: 12px 16px;
+    display: flex; gap: 8px; justify-content: center;
+  }
+  form .inner { max-width: 720px; width: 100%; display: flex; gap: 8px; }
+  textarea {
+    flex: 1; resize: none; border: 1px solid #d9d7d5; border-radius: 8px;
+    padding: 10px 12px; font-size: 14px; font-family: inherit; min-height: 42px;
+  }
+  button {
+    border: none; background: #2373d9; color: #fff; border-radius: 8px;
+    padding: 0 18px; font-size: 14px; cursor: pointer;
+  }
+  button:disabled { background: #aac6ea; cursor: not-allowed; }
+  .footnote { color: #8a8886; font-size: 11px; margin-top: 18px; text-align: center; }
+
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .toollink {
+    flex-shrink: 0; font-size: 12.5px; color: #2373d9; text-decoration: none;
+    border: 1px solid #b9d2f0; border-radius: 999px; padding: 4px 12px;
+    background: #fff; white-space: nowrap;
+  }
+  .toollink:hover { background: #eaf2fc; }
+
+  .whoami { color: #5f5e5c; font-size: 12px; margin-bottom: 14px; }
+  .whoami button {
+    background: none; color: #2373d9; padding: 0; font-size: 12px;
+    text-decoration: underline;
+  }
+  .gate {
+    position: fixed; inset: 0; background: rgba(27, 26, 25, .45);
+    display: flex; align-items: center; justify-content: center; z-index: 50;
+    padding: 16px;
+  }
+  .gate-box {
+    background: #fff; border-radius: 12px; padding: 22px; max-width: 340px;
+    width: 100%; box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+  }
+  .gate-box h2 { font-size: 16px; margin: 0 0 8px; }
+  .gate-box p { font-size: 13px; color: #5f5e5c; margin: 0 0 14px; line-height: 1.5; }
+  .gate-box input {
+    width: 100%; border: 1px solid #d9d7d5; border-radius: 8px;
+    padding: 9px 11px; font-size: 14px; margin-bottom: 12px;
+  }
+  .gate-box button {
+    width: 100%; padding: 10px; font-size: 14px;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <h1>投資顧問 Agent</h1>
+      <a class="toollink" target="_blank" rel="noopener"
+         href="/research/">
+        🔧 AI 研究工具（SOP）</a>
+    </div>
+    <div class="sub">公開試用入口，回覆由 AI 產生，僅供參考，不構成投資建議。</div>
+    <div class="whoami">
+      目前身分：<span id="whoamiName"></span>
+      <button type="button" id="changeName">（更換名稱）</button>
+    </div>
+    <div class="log" id="log"></div>
+    <div class="footnote">為避免濫用，此入口有使用頻率限制。此處輸入的名字僅用於使用量統計，不會公開顯示。</div>
+  </div>
+
+  <div class="gate" id="nameGate" style="display:none">
+    <div class="gate-box">
+      <h2>開始之前，請先告訴我們你是誰</h2>
+      <p>沒有帳號登入機制，這裡輸入的名字只用來在使用量統計中區分不同人，方便追蹤誰用了這個 Agent。</p>
+      <input id="nameInput" type="text" maxlength="40" placeholder="你的名字" autocomplete="off" />
+      <button type="button" id="nameSubmit">開始使用</button>
+    </div>
+  </div>
+  <form id="form">
+    <div class="inner">
+      <textarea id="input" placeholder="輸入你的問題…" rows="1"></textarea>
+      <button id="send" type="submit">送出</button>
+    </div>
+  </form>
+  <script>
+    const log = document.getElementById('log')
+    const form = document.getElementById('form')
+    const input = document.getElementById('input')
+    const sendBtn = document.getElementById('send')
+
+    let sessionId = localStorage.getItem('sessionId')
+    if (!sessionId) {
+      sessionId = crypto.randomUUID()
+      localStorage.setItem('sessionId', sessionId)
+    }
+
+    let userName = localStorage.getItem('userName') || ''
+
+    const nameGate = document.getElementById('nameGate')
+    const nameInput = document.getElementById('nameInput')
+    const nameSubmit = document.getElementById('nameSubmit')
+    const whoamiName = document.getElementById('whoamiName')
+    const changeNameBtn = document.getElementById('changeName')
+
+    function renderWhoami() {
+      whoamiName.textContent = userName || '（尚未設定）'
+    }
+
+    function showGate() {
+      nameInput.value = userName
+      nameGate.style.display = 'flex'
+      nameInput.focus()
+    }
+
+    function commitName() {
+      const value = nameInput.value.trim()
+      if (!value) {
+        nameInput.focus()
+        return
+      }
+      userName = value.slice(0, 40)
+      localStorage.setItem('userName', userName)
+      nameGate.style.display = 'none'
+      renderWhoami()
+    }
+
+    nameSubmit.addEventListener('click', commitName)
+    nameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        commitName()
+      }
+    })
+    changeNameBtn.addEventListener('click', showGate)
+
+    renderWhoami()
+    if (!userName) showGate()
+
+    function addMsg(text, cls) {
+      const el = document.createElement('div')
+      el.className = `msg ${cls}`
+      el.textContent = text
+      log.appendChild(el)
+      window.scrollTo(0, document.body.scrollHeight)
+      return el
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      if (!userName) {
+        showGate()
+        return
+      }
+      const message = input.value.trim()
+      if (!message) return
+      addMsg(message, 'user')
+      input.value = ''
+      sendBtn.disabled = true
+      const pending = addMsg('思考中…', 'bot pending')
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, sessionId, userName }),
+        })
+        if (res.status === 429) {
+          pending.textContent = '請求太頻繁了，請稍後再試。'
+          pending.className = 'msg error'
+          return
+        }
+        if (!res.ok) {
+          const body = await res.text()
+          if (res.status === 503 && body.includes('budget_exceeded')) {
+            pending.textContent = '本期的 AI 使用預算已用完，暫時無法回覆，請聯絡管理員。'
+            pending.className = 'msg error'
+            return
+          }
+          pending.textContent = `發生錯誤：${body}`
+          pending.className = 'msg error'
+          return
+        }
+        const data = await res.json()
+        pending.textContent = data.reply
+        pending.className = 'msg bot'
+      } catch (err) {
+        pending.textContent = `發生錯誤：${err.message}`
+        pending.className = 'msg error'
+      } finally {
+        sendBtn.disabled = false
+      }
+    })
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault()
+        form.requestSubmit()
+      }
+    })
+  </script>
+</body>
+</html>
