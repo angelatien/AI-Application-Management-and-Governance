@@ -1,0 +1,31 @@
+# Secrets / local settings
+.env
+.env.*
+!.env.example
+**/.claude/settings.local.json
+*.pem
+*.key
+*.pfx
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Node / build output
+node_modules/
+dist/
+build/
+
+# Archives (build artifacts)
+*.zip
+
+# OS / Office temp files
+.DS_Store
+~$*
+
+# Not for this repo
+*.pptx
+.claude/
+docs/worklog/
