@@ -16,7 +16,7 @@
 |---|---|---|
 | [`apps/agent01-public-chat`](apps/agent01-public-chat) | 公開聊天入口：以 Managed Identity 代理呼叫 Foundry Agent，依 IP 限流，並自行記錄使用者身分與 token 用量 | ✅ |
 | [`apps/foundry-usage-dashboard`](apps/foundry-usage-dashboard) | 用量儀表板：以 KQL 查詢遙測資料，呈現每位使用者／Agent 的 token、成本與工作流程 | ✅ |
-| `apps/knowledge-base` | 知識庫快取：PostgreSQL + pgvector，含 TTL 與 stale-while-revalidate | 整理中 |
+| [`apps/knowledge-base`](apps/knowledge-base) | 知識庫快取：PostgreSQL + pgvector，含 TTL 與 stale-while-revalidate | ✅ |
 | `apps/research-app` | SOP 執行服務：拖拉式 SOP 編輯器、每日 token 預算、worker pool | 整理中 |
 
 ## 治理問題與對應設計
