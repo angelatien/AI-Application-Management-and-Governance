@@ -2,7 +2,7 @@
 
 把 Microsoft Foundry 的遙測資料整理成「誰用了多少、花了多少、走了哪些流程」的用量儀表板。
 
-目前放上來的是後端（FastAPI + KQL 查詢層），前端整理中。
+後端是 FastAPI + KQL 查詢層，前端是 React + Vite，打包後由後端一起提供。
 
 ## 它回答哪些治理問題
 
@@ -28,6 +28,32 @@ backend/app/
 ├── demo_data.py     未設定 workspace 時使用的展示資料
 └── config.py        設定、模型價格表、SOP 步驟與預算定義
 ```
+
+## 前端
+
+```
+frontend/src/
+├── App.jsx                     版面、時間範圍與語言切換
+├── components/
+│   ├── KpiRow.jsx              六個總覽指標
+│   ├── OverviewSection.jsx     每日執行次數與 token 趨勢、各模型用量
+│   ├── UsersSection.jsx        每位使用者的用量與成本排行
+│   ├── WorkflowSection.jsx     使用者 → Agent → 工具 → 結果的路徑圖
+│   ├── SankeyChart.jsx         路徑圖（d3-sankey）
+│   ├── ConversationsSection.jsx  對話紀錄，標示知識庫命中或新抓取
+│   ├── RecentRuns.jsx          最近的執行，各步驟 token 與預算上限對照
+│   ├── ResearchSection.jsx     SOP 執行（需要 research-app）
+│   └── LiveRunView.jsx         執行中的即時進度
+└── lib/
+    ├── api.js                  呼叫本服務後端
+    ├── knowledgeApi.js         呼叫 knowledge-base
+    ├── researchApi.js          呼叫 research-app
+    ├── msalAuth.js             選用的 Entra ID 登入
+    └── i18n.jsx                中英文介面
+```
+
+- **展示／正式資料標示**：頁首會顯示目前讀的是展示資料還是真實遙測，避免把假資料當成實際用量。
+- **其他服務是選用的**：`VITE_KNOWLEDGE_BASE_API_URL` 和 `VITE_RESEARCH_APP_URL` 留空時，對應的標示與區塊會自動隱藏，儀表板可以單獨執行。
 
 ## 設計重點
 
@@ -55,3 +81,20 @@ uvicorn app.main:app --reload
 ```
 
 不設定任何環境變數即可用展示資料啟動，API 文件在 `http://localhost:8000/docs`。
+
+前端另開一個終端機：
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+開 `http://localhost:5173`，`/api` 會轉給後端的 8000 port。
+
+用 Docker 一次打包前後端：
+
+```bash
+docker build -t foundry-usage-dashboard .
+docker run -p 8000:8000 foundry-usage-dashboard
+```
