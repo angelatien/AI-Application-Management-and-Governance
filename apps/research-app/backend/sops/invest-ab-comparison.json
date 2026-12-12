@@ -1,0 +1,56 @@
+{
+  "id": "invest-ab-comparison",
+  "name": "投資部 SOP:標的A vs 標的B 季度法說比較",
+  "budget": 100000,
+  "steps": [
+    {
+      "seq": 1, "id": "fetch_reports", "kind": "tool", "tool": "fetch_reports",
+      "name": "抓取標的A/B 法說與財報",
+      "soft_limit": 5000, "hard_limit": 5000,
+      "args": {"doc_keys": ["a-earnings-call", "a-financials", "b-earnings-call", "b-financials"]}
+    },
+    {
+      "seq": 2, "id": "summarize", "kind": "model", "tier": "small",
+      "name": "法說重點摘要",
+      "soft_limit": 15000, "hard_limit": 15000,
+      "prompt": "以下是兩家公司的季度法說會逐字稿重點與財報摘要(示意資料)。請分別為兩家公司整理法說重點摘要,每家 5-8 點,保留具體數字。\n\n{fetch_reports}"
+    },
+    {
+      "seq": 3, "id": "classify", "kind": "model", "tier": "small",
+      "name": "分類:財務面/基本面",
+      "soft_limit": 8000, "hard_limit": 8000,
+      "prompt": "將以下兩家公司的法說重點逐條分類為「財務面」或「基本面」,以清單呈現,每條前面標注分類與所屬公司。\n\n{summarize}"
+    },
+    {
+      "seq": 4, "id": "cross_compare", "kind": "model", "tier": "advanced",
+      "name": "交叉比對前季/前年差異",
+      "soft_limit": 20000, "hard_limit": 20000,
+      "prompt": "根據原始資料與分類後重點,對兩家公司各自進行 QoQ(對前季)與 YoY(對前年同季)比較:營收、毛利率、營益率、EPS、資本支出。指出變化幅度與可能原因。\n\n# 原始資料\n{fetch_reports}\n\n# 分類後重點\n{classify}"
+    },
+    {
+      "seq": 5, "id": "forecast", "kind": "model", "tier": "medium",
+      "name": "擷取下一季/未來財測",
+      "soft_limit": 15000, "hard_limit": 15000,
+      "prompt": "從原始資料中擷取兩家公司對下一季與全年的財測與展望(營收區間、毛利率區間、全年 EPS 預估),逐項列出並標注出處段落。若某項未提供,明確寫「未提供」。\n\n{fetch_reports}"
+    },
+    {
+      "seq": 6, "id": "comparison_analysis", "kind": "model", "tier": "advanced",
+      "name": "比較表+A/B 優劣逐項分析",
+      "soft_limit": 25000, "hard_limit": 30000,
+      "prompt": "整合以下所有分析,輸出 JSON(不要 markdown code fence),格式:{{\"rows\": [{{\"item\": \"比較項目\", \"a\": \"標的A數值/敘述\", \"b\": \"標的B數值/敘述\", \"verdict\": \"何者較優與一句理由\"}}], \"analysis\": \"整體優劣總評(300字內)\"}}。rows 至少涵蓋:營收規模與成長、毛利率、營益率、EPS 與成長、資本支出強度、下季展望、全年 EPS 預估。\n\n# 摘要\n{summarize}\n\n# 交叉比對\n{cross_compare}\n\n# 財測\n{forecast}"
+    },
+    {
+      "seq": 7, "id": "export_files", "kind": "tool", "tool": "export_files",
+      "name": "輸出 Excel+PPT",
+      "soft_limit": 3000, "hard_limit": 3000,
+      "args": {}
+    },
+    {
+      "seq": 8, "id": "valuation", "kind": "tool+model", "tool": "valuation_model", "tier": "medium",
+      "name": "估價模型精算 EPS→年底股價,輸出 PPT",
+      "soft_limit": 12000, "hard_limit": 12000,
+      "args": {"pe_scenarios": [12, 15, 18]},
+      "prompt": "從以下財測擷取兩家公司的全年 EPS 預估,並各寫一段 100 字內的估值解讀。輸出 JSON(不要 markdown code fence),格式:{{\"eps_a\": 數字, \"eps_b\": 數字, \"narrative_a\": \"...\", \"narrative_b\": \"...\"}}。\n\n{forecast}"
+    }
+  ]
+}

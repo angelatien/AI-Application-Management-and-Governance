@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+pydantic-settings
+httpx
+openai>=1.50
+azure-identity
+openpyxl
+python-pptx
+azure-monitor-opentelemetry
