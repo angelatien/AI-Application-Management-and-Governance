@@ -1,0 +1,10 @@
+.git
+backend/.venv
+backend/data
+__pycache__
+*.pyc
+.env
+admin-frontend/node_modules
+admin-frontend/dist
+user-frontend/node_modules
+user-frontend/dist

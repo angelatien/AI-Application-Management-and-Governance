@@ -36,6 +36,22 @@
 
 - **中斷有紀錄**：服務重啟時，原本執行到一半的工作會標記為 `interrupted`，不會永遠停在「執行中」。
 
+## 兩個介面
+
+同一個後端提供兩個前端，分給不同角色使用：
+
+| 介面 | 路徑 | 給誰用 | 能做什麼 |
+|---|---|---|---|
+| `admin-frontend` | `/admin/` | 管理者 | 用拖拉式畫布編輯 SOP 的步驟、提示詞、模型和 token 上限；啟用或停用 SOP；存檔後試跑，逐步查看輸出與錯誤 |
+| `user-frontend` | `/` | 一般使用者 | 選一個已啟用的 SOP 執行，即時看每一步的進度與 token 用量，下載產出檔，查看自己的執行紀錄 |
+
+權限分成兩層：
+
+- 管理端 API（`/api/admin/*`）需要 `X-Admin-Key`。管理介面第一次開啟時要求輸入金鑰，金鑰無效就退回輸入畫面。
+- 使用者介面只用公開 API，看不到提示詞內容，也不能修改 SOP。使用者第一次進來先填顯示名稱，之後每次執行都帶著這個名稱，用量才能歸到個人。
+
+管理介面的畫布編輯器有幾個防呆：列出可以引用的前面步驟，點一下插入佔位符；引用不到的佔位符會顯示警告；內建常用的範例提示詞（`admin-frontend/src/editor/promptExamples.js`）。
+
 ## 執行流程
 
 1. `POST /api/runs` 依序檢查：SOP 是否啟用、今日總量是否已滿、排隊是否已滿。通過後建立執行紀錄並放進佇列。
@@ -71,6 +87,13 @@ backend/
   sops/            SOP 定義
   seed/            範例文件，以及把文件寫進 knowledge-base 的腳本
   smoke_test.py    離線端到端測試
+admin-frontend/    管理介面（React + React Flow）
+  src/pages/       SOP 清單、編輯器
+  src/editor/      畫布、步驟設定面板、試跑、範例提示詞
+user-frontend/     使用者介面（React）
+  src/pages/       工具清單、執行畫面、我的紀錄
+deploy/deploy.sh   部署到 Azure Container Apps
+Dockerfile         先建置兩個前端，再跟後端包成同一個映像
 ```
 
 ## 本機執行
@@ -91,6 +114,20 @@ uvicorn app.main:app --reload --port 8002
 python smoke_test.py
 ```
 
+前端開發時各自啟動，`/api` 會轉到本機的 8002 埠：
+
+```bash
+cd admin-frontend && npm install && npm run dev
+cd user-frontend && npm install && npm run dev
+```
+
+也可以直接建置成一個映像，兩個介面都由後端提供：
+
+```bash
+docker build -t research-app .
+docker run -p 8000:8000 -e FAKE_MODELS=1 research-app
+```
+
 `fetch_reports` 預設讀 `seed/data` 裡的本地檔案。要改成從 [`knowledge-base`](../knowledge-base) 讀取，先啟動 knowledge-base，執行 `python seed/seed_kb.py` 寫入範例文件，再把 `.env` 的 `KB_BASE_URL` 設為它的位址。
 
 ## 接上 Foundry
@@ -98,6 +135,15 @@ python smoke_test.py
 `.env` 設 `FAKE_MODELS=0` 和 `FOUNDRY_OPENAI_ENDPOINT`。認證用 `DefaultAzureCredential`，不使用 API key；執行身分需要該 Foundry 資源的 Cognitive Services OpenAI User 角色。
 
 新模型的單價不在 `config.py` 的價格表時，成本會用 `default` 單價估算，可以用 `MODEL_PRICES_JSON` 補上。
+
+## 部署
+
+`deploy/deploy.sh` 把服務部署到 Azure Container Apps。先在腳本開頭的 `EDIT THESE` 區塊填入自己的資源名稱，再從這個資料夾執行 `bash deploy/deploy.sh`。腳本可以重複執行。
+
+- **不放金鑰**：服務用 Managed Identity 呼叫 Foundry，只授予 Cognitive Services OpenAI User 角色。
+- **管理金鑰放在 secret**：`ADMIN_API_KEY` 存成 Container Apps 的 secret。沒指定時第一次部署自動產生，之後重跑沿用同一把，不會每次更換。
+- **資料不跟著容器消失**：SOP 定義和執行紀錄掛載到 Azure Files，容器重啟或更新版本後仍然保留。
+- **只開一個副本**：每日總量和佇列都記在單一程序的記憶體裡，所以副本數固定為 1。要水平擴充，得先把這兩項移到共用儲存。
 
 ## 寫 SOP 時要注意的事
 
