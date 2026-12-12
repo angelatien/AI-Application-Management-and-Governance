@@ -98,3 +98,10 @@ npm run dev
 docker build -t foundry-usage-dashboard .
 docker run -p 8000:8000 foundry-usage-dashboard
 ```
+
+## 部署
+
+`deploy/deploy.sh` 把儀表板部署到 Azure Container Apps。先在腳本開頭的 `EDIT THESE` 區塊填入 Log Analytics workspace 的資源 ID 與 GUID，再從這個資料夾執行 `bash deploy/deploy.sh`。
+
+- 儀表板用 Managed Identity 查詢遙測資料，只授予該 workspace 的 Log Analytics Reader 角色，不使用金鑰。
+- `deploy/enable-auth.sh`（選用）開啟 Entra ID 登入，沒登入的人看不到用量資料。

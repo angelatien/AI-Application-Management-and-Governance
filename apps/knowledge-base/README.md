@@ -83,6 +83,18 @@ uvicorn app.main:app --reload --port 8001
 python smoke_test.py
 ```
 
+## 部署
+
+`deploy/` 裡有三支腳本，部署目標是 Azure Container Apps。執行前先填好腳本開頭的 `EDIT THESE` 區塊。
+
+| 腳本 | 用途 |
+|---|---|
+| `deploy.sh` | 建立 PostgreSQL（啟用 pgvector 並套用 `schema.sql`）、Managed Identity 和 Container App。資料庫連線字串與金鑰存成 secret |
+| `enable-auth.sh` | 選用。開啟 Entra ID 驗證，沒帶有效 token 的請求一律回 401 |
+| `setup-frontend-auth.sh` | 選用。建立儀表板前端取得 token 需要的應用程式註冊與權限範圍 |
+
+Managed Identity 對 Foundry 專案的存取權需要手動授予，`deploy.sh` 結束時會印出步驟。
+
 ## 已知限制
 
 - **run id 的對應還沒用真實流量驗證**：儀表板是用遙測裡的 `gen_ai.response.id` 去對應 `agent_run_id`，Foundry 實際寫出的屬性名稱是否一致，還需要確認。
